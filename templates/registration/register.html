@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Novi nalog – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="auth panel">
+    <h1>Napravite nalog</h1>
+    <p class="muted">Sa nalogom vidite sve svoje porudžbine i njihov status.</p>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      <div class="form-row">
+        {% include "_field.html" with field=form.first_name %}
+        {% include "_field.html" with field=form.last_name %}
+      </div>
+      {% include "_field.html" with field=form.email %}
+      {% include "_field.html" with field=form.username %}
+      {% include "_field.html" with field=form.password1 %}
+      {% include "_field.html" with field=form.password2 %}
+      <button class="btn btn-large btn-block" type="submit">Napravi nalog</button>
+    </form>
+    <p class="auth-switch">Već imate nalog? <a href="{% url 'login' %}">Prijavite se</a></p>
+  </div>
+</div>
+{% endblock %}

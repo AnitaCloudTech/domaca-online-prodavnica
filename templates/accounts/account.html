@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Moj nalog – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  <div class="page-head"><h1>Moj nalog</h1><span class="status status-confirmed">{{ role|capfirst }}</span></div>
+  <div class="panel">
+    <dl class="confirm-meta">
+      <div><dt>Korisničko ime</dt><dd>{{ user.username }}</dd></div>
+      <div><dt>Ime i prezime</dt><dd>{{ user.first_name }} {{ user.last_name }}</dd></div>
+      <div><dt>E-pošta</dt><dd>{{ user.email }}</dd></div>
+    </dl>
+    <div class="confirm-actions">
+      <a class="btn btn-ghost" href="{% url 'orders:my_orders' %}">Moje porudžbine</a>
+      <a class="btn btn-ghost" href="{% url 'export_data' %}">Preuzmi moje podatke (JSON)</a>
+      {% if role == "administrator" %}<a class="btn btn-ghost" href="{% url 'reports' %}">Izveštaji</a>{% endif %}
+      {% if role == "administrator" or role == "operater" %}<a class="btn btn-ghost" href="{% url 'admin:index' %}">Administracija</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 class="small-head">Koje lične podatke obrađujemo</h2>
+    <table class="report-table">
+      <thead><tr><th>Podatak</th><th>Gde</th><th>Svrha</th></tr></thead>
+      <tbody>{% for what, where, why, basis in personal_data %}<tr><td>{{ what }}</td><td>{{ where }}</td><td>{{ why }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+
+  <form method="post" class="panel form" novalidate>
+    {% csrf_token %}
+    <h2 class="small-head">Brisanje naloga</h2>
+    <p>Nalog i podaci o njemu brišu se trajno. Podaci za isporuku na realizovanim porudžbinama čuvaju se odvojeno od naloga samo onoliko koliko traže računovodstveni propisi.</p>
+    {% include "_field.html" with field=form.password %}
+    <button class="btn" type="submit">Trajno obriši nalog</button>
+  </form>
+</div>
+{% endblock %}
