@@ -1,0 +1,10 @@
+{% load shop_extras %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0;font-size:15px">
+  {% for i in items %}
+  <tr><td style="padding:8px 0;border-bottom:1px solid #dde0d7">{{ i.quantity }} × {{ i.product.name }}</td>
+      <td align="right" style="padding:8px 0;border-bottom:1px solid #dde0d7;white-space:nowrap">{{ i.get_cost|rsd }}</td></tr>
+  {% endfor %}
+  <tr><td style="padding:8px 0;color:#6b726c">Dostava</td><td align="right" style="padding:8px 0;color:#6b726c">{% if order.shipping_cost %}{{ order.shipping_cost|rsd }}{% else %}besplatno{% endif %}</td></tr>
+  <tr><td style="padding:10px 0;font-weight:bold;border-top:2px solid #1c201d">Ukupno, {{ order.get_payment_method_display|lower }}</td>
+      <td align="right" style="padding:10px 0;font-weight:bold;border-top:2px solid #1c201d;color:#a52a1c;font-size:18px;white-space:nowrap">{{ order.get_total_cost|rsd }}</td></tr>
+</table>

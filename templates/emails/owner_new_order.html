@@ -1,0 +1,12 @@
+{% extends "emails/_layout.html" %}
+{% block body %}
+<h1 style="font-family:Georgia,serif;font-size:24px;margin:0 0 12px">Nova porudžbina #{{ order.id }}</h1>
+<p style="font-size:16px;line-height:1.6;margin:0">
+  <strong>{{ order.first_name }} {{ order.last_name }}</strong><br>
+  Telefon: {{ order.phone }}<br>E-pošta: {{ order.email }}<br>
+  {{ order.address }}, {{ order.postal_code }} {{ order.city }}
+</p>
+{% if order.note %}<p style="font-size:15px;margin:10px 0 0;padding:10px 12px;background:#fbf1db;border-radius:6px"><strong>Napomena:</strong> {{ order.note }}</p>{% endif %}
+{% include "emails/_items.html" %}
+{% if base_url %}<p style="margin:20px 0 0"><a href="{{ base_url }}/admin/orders/order/{{ order.id }}/change/" style="display:inline-block;background:#a52a1c;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold">Otvori porudžbinu u adminu</a></p>{% endif %}
+{% endblock %}

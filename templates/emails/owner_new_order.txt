@@ -1,0 +1,11 @@
+{% autoescape off %}Nova porudžbina #{{ order.id }}
+
+Kupac: {{ order.first_name }} {{ order.last_name }}
+Telefon: {{ order.phone }}
+E-pošta: {{ order.email }}
+Adresa: {{ order.address }}, {{ order.postal_code }} {{ order.city }}
+{% if order.note %}Napomena: {{ order.note }}
+{% endif %}
+{% include "emails/_items.txt" %}
+{% if base_url %}Otvori u adminu: {{ base_url }}/admin/orders/order/{{ order.id }}/change/{% endif %}
+{% endautoescape %}

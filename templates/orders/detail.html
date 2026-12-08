@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Porudžbina #{{ order.id }} – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  <nav class="crumbs" aria-label="Putanja"><a href="{% url 'orders:my_orders' %}">Moje porudžbine</a><span aria-hidden="true">/</span><span>#{{ order.id }}</span></nav>
+  <div class="page-head">
+    <h1>Porudžbina #{{ order.id }}</h1>
+    <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+  <div class="panel">
+    <ul class="mini-lines">
+      {% for i in order.items.all %}
+      <li><span class="mini-photo">{% if i.product.image %}<img src="{{ i.product.image.url }}" alt="">{% endif %}<b>{{ i.quantity }}</b></span><span class="mini-name">{{ i.product.name }}<small>{{ i.price|rsd }} / kom.</small></span><span>{{ i.get_cost|rsd }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="confirm-meta">
+      <div><dt>Proizvodi</dt><dd>{{ order.get_items_cost|rsd }}</dd></div>
+      <div><dt>Dostava</dt><dd>{% if order.shipping_cost %}{{ order.shipping_cost|rsd }}{% else %}besplatno{% endif %}</dd></div>
+      <div><dt>Ukupno</dt><dd>{{ order.get_total_cost|rsd }}</dd></div>
+      <div><dt>Poručeno</dt><dd>{{ order.created|date:"d.m.Y. \u H:i" }}</dd></div>
+      <div><dt>Isporuka</dt><dd>{{ order.first_name }} {{ order.last_name }}, {{ order.address }}, {{ order.postal_code }} {{ order.city }}</dd></div>
+      <div><dt>Plaćanje</dt><dd>{{ order.get_payment_method_display }}{% if order.is_paid %} · plaćeno{% elif order.is_refunded %} · novac vraćen{% endif %}</dd></div>
+      {% if order.note %}<div><dt>Napomena</dt><dd>{{ order.note }}</dd></div>{% endif %}
+    </dl>
+    {% if can_pay or actions %}
+    <div class="confirm-actions">
+      {% if can_pay %}<a class="btn btn-large" href="{% url 'orders:pay' order.id %}">Plati karticom</a>{% endif %}
+      {% for value, label in actions %}
+      <form method="post" action="{% url 'orders:change_status' order.id %}">{% csrf_token %}
+        <input type="hidden" name="status" value="{{ value }}">
+        <button class="btn btn-ghost btn-large" type="submit">{% if value == "cancelled" %}Otkaži porudžbinu{% elif value == "return_requested" %}Zatraži povraćaj{% else %}{{ label }}{% endif %}</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if history or payments %}
+  <div class="panel">
+    <h2 class="small-head">Tok porudžbine</h2>
+    <ol class="timeline">
+      <li><span class="muted">{{ order.created|date:"d.m.Y. H:i" }}</span> Kreirana</li>
+      {% for h in history %}<li><span class="muted">{{ h.created|date:"d.m.Y. H:i" }}</span> {{ h.get_new_status_display }}{% if h.note %} – {{ h.note }}{% endif %}</li>{% endfor %}
+    </ol>
+    {% if payments %}
+    <h2 class="small-head">Uplate</h2>
+    <ul class="plain-list">{% for p in payments %}<li>{{ p.created|date:"d.m.Y. H:i" }} · {{ p.get_kind_display }} · {{ p.get_method_display }}{% if p.card_last4 %} ••••{{ p.card_last4 }}{% endif %} · {{ p.amount|rsd }} · <strong>{{ p.get_status_display }}</strong>{% if p.failure_reason %} ({{ p.failure_reason }}){% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

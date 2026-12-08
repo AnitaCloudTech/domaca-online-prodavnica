@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Porudžbina primljena – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  {% include "orders/_steps.html" with step=3 %}
+  <div class="confirm panel">
+    <span class="confirm-icon">{% include "icons/check.svg" %}</span>
+    <h1>Hvala, porudžbina #{{ order.id }} je primljena</h1>
+    <p class="lead">{% if order.status == "paid" %}Uplata karticom je uspela. {% endif %}Potvrdu smo poslali na <strong>{{ order.email }}</strong>. Pre slanja vas zovemo na <strong>{{ order.phone }}</strong> da potvrdimo isporuku.</p>
+
+    <ul class="mini-lines">
+      {% for i in order.items.all %}
+      <li><span class="mini-photo">{% if i.product.image %}<img src="{{ i.product.image.url }}" alt="">{% endif %}<b>{{ i.quantity }}</b></span><span class="mini-name">{{ i.product.name }}</span><span>{{ i.get_cost|rsd }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="confirm-meta">
+      <div><dt>Proizvodi</dt><dd>{{ order.get_items_cost|rsd }}</dd></div>
+      <div><dt>Dostava</dt><dd>{% if order.shipping_cost %}{{ order.shipping_cost|rsd }}{% else %}besplatno{% endif %}</dd></div>
+      <div><dt>{% if order.status == "paid" %}Plaćeno karticom{% else %}Ukupno za plaćanje pouzećem{% endif %}</dt><dd>{{ order.get_total_cost|rsd }}</dd></div>
+      <div><dt>Isporuka na adresu</dt><dd>{{ order.address }}, {{ order.postal_code }} {{ order.city }}</dd></div>
+    </dl>
+    <div class="confirm-actions">
+      <a class="btn btn-large" href="{% url 'shop:home' %}">Nazad na prodavnicu</a>
+      {% if user.is_authenticated %}<a class="btn btn-ghost btn-large" href="{% url 'orders:my_orders' %}">Moje porudžbine</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

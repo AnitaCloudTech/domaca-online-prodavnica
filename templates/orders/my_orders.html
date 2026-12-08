@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Moje porudžbine – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  <div class="page-head"><h1>Moje porudžbine</h1></div>
+  {% if orders %}
+  <ul class="orders">
+    {% for o in orders %}
+    <li>
+      <a class="order-row" href="{% url 'orders:detail' o.id %}">
+        <span class="order-no">#{{ o.id }}</span>
+        <span class="muted">{{ o.created|date:"d.m.Y." }}</span>
+        <span class="status status-{{ o.status }}">{{ o.get_status_display }}</span>
+        <span class="order-sum">{{ o.get_total_cost|rsd }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty empty-page">
+    {% include "icons/box.svg" %}
+    <h2>Još nemate porudžbina</h2>
+    <p>Kada poručite, ovde ćete pratiti status isporuke.</p>
+    <a class="btn btn-large" href="{% url 'shop:product_list' %}">Pogledaj proizvode</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

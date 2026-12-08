@@ -1,0 +1,18 @@
+{% autoescape off %}Poštovani/a {{ order.first_name }},
+
+hvala na porudžbini u prodavnici Domaća radnja. Primili smo porudžbinu #{{ order.id }}.
+
+{% include "emails/_items.txt" %}
+Isporuka na adresu:
+{{ order.first_name }} {{ order.last_name }}
+{{ order.address }}
+{{ order.postal_code }} {{ order.city }}
+Telefon: {{ order.phone }}
+
+Šta sledi: pre slanja vas zovemo da potvrdimo porudžbinu. Rok isporuke je {{ shop.delivery_days }}, a iznos plaćate kuriru pri preuzimanju.
+{% if shop.contact_phone or shop.contact_email %}
+Pitanja? {% if shop.contact_phone %}Telefon: {{ shop.contact_phone }}{% endif %}{% if shop.contact_email %} E-pošta: {{ shop.contact_email }}{% endif %}{% endif %}
+
+Domaća radnja{% if shop.seller_name %}
+{{ shop.seller_name }}{% endif %}
+{% endautoescape %}

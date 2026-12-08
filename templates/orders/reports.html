@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Izveštaji – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="page-head"><h1>Izveštaji za menadžment</h1></div>
+  <form class="report-filter panel" method="get">
+    <label>Od <input type="date" name="od" value="{{ d_from|date:'Y-m-d' }}"></label>
+    <label>Do <input type="date" name="do" value="{{ d_to|date:'Y-m-d' }}"></label>
+    <label>Grupisanje
+      <select name="grupisanje"><option value="dan"{% if group == "dan" %} selected{% endif %}>po danu</option><option value="nedelja"{% if group == "nedelja" %} selected{% endif %}>po nedelji</option><option value="mesec"{% if group == "mesec" %} selected{% endif %}>po mesecu</option></select>
+    </label>
+    <button class="btn" type="submit">Prikaži</button>
+  </form>
+
+  <div class="report-cards">
+    <div>Promet<b>{{ revenue.totals.total|rsd }}</b></div>
+    <div>Porudžbina<b>{{ revenue.totals.orders }}</b></div>
+    <div>Prosečna porudžbina<b>{{ revenue.totals.average_order|rsd }}</b></div>
+    <div>Povraćaj novca<b>{{ payments.refunds_amount|rsd }} ({{ payments.refunds_count }})</b></div>
+    <div>Odbijene kartice<b>{{ payments.card_failed }} / {{ payments.card_attempts }} ({{ payments.card_failure_rate }}%)</b></div>
+  </div>
+
+  <h2 class="small-head">1. Promet po periodu</h2>
+  <table class="report-table">
+    <thead><tr><th>Period</th><th class="num">Porudžbina</th><th class="num">Proizvodi</th><th class="num">Dostava</th><th class="num">Ukupno</th></tr></thead>
+    <tbody>{% for r in revenue.rows %}<tr><td>{{ r.period }}</td><td class="num">{{ r.orders }}</td><td class="num">{{ r.items|rsd }}</td><td class="num">{{ r.shipping|rsd }}</td><td class="num">{{ r.total|rsd }}</td></tr>
+    {% empty %}<tr><td colspan="5">Nema porudžbina u periodu.</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2 class="small-head">2. Najaktivniji kupci</h2>
+  <table class="report-table">
+    <thead><tr><th>Kupac</th><th>E-pošta</th><th class="num">Porudžbina</th><th class="num">Potrošeno</th></tr></thead>
+    <tbody>{% for c in customers %}<tr><td>{{ c.name }}</td><td>{{ c.email }}</td><td class="num">{{ c.orders }}</td><td class="num">{{ c.spent|rsd }}</td></tr>
+    {% empty %}<tr><td colspan="4">Nema podataka.</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2 class="small-head">3. Najprodavaniji proizvodi</h2>
+  <table class="report-table">
+    <thead><tr><th>Proizvod</th><th class="num">Količina</th><th class="num">Prihod</th></tr></thead>
+    <tbody>{% for p in products %}<tr><td>{{ p.name }}</td><td class="num">{{ p.quantity }}</td><td class="num">{{ p.revenue|rsd }}</td></tr>
+    {% empty %}<tr><td colspan="3">Nema podataka.</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2 class="small-head">4. Plaćanja (uspešna, odbijena i povraćaji)</h2>
+  <table class="report-table">
+    <thead><tr><th>Vrsta</th><th>Način</th><th>Ishod</th><th class="num">Broj</th><th class="num">Iznos</th></tr></thead>
+    <tbody>{% for p in payments.rows %}<tr><td>{{ p.kind_label }}</td><td>{{ p.method_label }}</td><td>{{ p.status_label }}</td><td class="num">{{ p.count }}</td><td class="num">{{ p.amount|rsd }}</td></tr>
+    {% empty %}<tr><td colspan="5">Nema podataka.</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h2 class="small-head">5. Porudžbine po stanju</h2>
+  <table class="report-table">
+    <tbody>{% for s in statuses %}<tr><td><span class="status status-{{ s.status }}">{{ s.label }}</span></td><td class="num">{{ s.count }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted">Isti izveštaji su dostupni i preko API-ja: <code>/api/izvestaji/…</code> (dokumentacija na <a href="/api/docs/">/api/docs/</a>).</p>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Podaci za isporuku – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  {% include "orders/_steps.html" with step=2 %}
+  <div class="page-head"><h1>Podaci za isporuku</h1></div>
+
+  <div class="checkout-grid">
+    <form method="post" class="panel form" novalidate>
+      {% csrf_token %}
+      {% if form.errors %}<div class="alert">Proverite označena polja.</div>{% endif %}
+      <fieldset>
+        <legend>Kontakt</legend>
+        <div class="form-row">
+          {% include "_field.html" with field=form.first_name %}
+          {% include "_field.html" with field=form.last_name %}
+        </div>
+        <div class="form-row">
+          {% include "_field.html" with field=form.email %}
+          {% include "_field.html" with field=form.phone %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Adresa</legend>
+        {% include "_field.html" with field=form.address %}
+        <div class="form-row form-row-zip">
+          {% include "_field.html" with field=form.postal_code %}
+          {% include "_field.html" with field=form.city %}
+        </div>
+        {% include "_field.html" with field=form.note %}
+      </fieldset>
+      <fieldset class="pay-choice{% if form.payment_method.errors %} has-error{% endif %}">
+        <legend>Način plaćanja ({{ total|rsd }})</legend>
+        {% for radio in form.payment_method %}
+          <label class="check">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+        {% endfor %}
+        {% for e in form.payment_method.errors %}<p class="error">{{ e }}</p>{% endfor %}
+        <div class="pay-note">{% include "icons/cash.svg" %}<p><strong>Pouzećem</strong> plaćate kuriru kada preuzmete paket. <strong>Karticom</strong> plaćate odmah, u sledećem koraku (simulacija, bez stvarnog terećenja{% if not user.is_authenticated %}; potrebna je prijava{% endif %}).</p></div>
+      </fieldset>
+      <div class="field terms{% if form.accept_terms.errors %} has-error{% endif %}">
+        <label class="check">{{ form.accept_terms }}<span>{{ form.accept_terms.label }}</span></label>
+        {% for e in form.accept_terms.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      </div>
+      <button class="btn btn-large btn-block" type="submit">Potvrdi porudžbinu</button>
+    </form>
+
+    <aside class="summary">
+      <h2>Vaša porudžbina</h2>
+      <ul class="mini-lines">
+        {% for item in items %}
+        <li>
+          <span class="mini-photo">{% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% endif %}<b>{{ item.quantity }}</b></span>
+          <span class="mini-name">{{ item.product.name }}</span>
+          <span>{{ item.total_price|rsd }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl>
+        <div><dt>Proizvodi</dt><dd>{{ subtotal|rsd }}</dd></div>
+        <div><dt>Dostava</dt><dd>{% if shipping %}{{ shipping|rsd }}{% else %}besplatno{% endif %}</dd></div>
+        <div class="summary-total"><dt>Ukupno</dt><dd>{{ total|rsd }}</dd></div>
+      </dl>
+      <a class="summary-back" href="{% url 'cart:detail' %}">{% include "icons/arrow-left.svg" %}Izmeni korpu</a>
+    </aside>
+  </div>
+</div>
+{% endblock %}

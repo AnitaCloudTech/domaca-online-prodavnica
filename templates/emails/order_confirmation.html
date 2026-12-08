@@ -1,0 +1,8 @@
+{% extends "emails/_layout.html" %}
+{% block body %}
+<h1 style="font-family:Georgia,serif;font-size:24px;margin:0 0 12px">Hvala, porudžbina #{{ order.id }} je primljena</h1>
+<p style="font-size:16px;line-height:1.55;margin:0">Poštovani/a {{ order.first_name }}, pre slanja vas zovemo na {{ order.phone }} da potvrdimo porudžbinu. Rok isporuke je {{ shop.delivery_days }}.</p>
+{% include "emails/_items.html" %}
+<p style="font-size:15px;line-height:1.55;margin:0"><strong>Isporuka:</strong> {{ order.first_name }} {{ order.last_name }}, {{ order.address }}, {{ order.postal_code }} {{ order.city }}</p>
+{% if order.note %}<p style="font-size:15px;line-height:1.55;margin:8px 0 0"><strong>Napomena:</strong> {{ order.note }}</p>{% endif %}
+{% endblock %}

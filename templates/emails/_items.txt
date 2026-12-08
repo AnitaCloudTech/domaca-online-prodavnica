@@ -1,0 +1,5 @@
+{% load shop_extras %}{% for i in items %}- {{ i.quantity }} × {{ i.product.name }}: {{ i.get_cost|rsd }}
+{% endfor %}
+Proizvodi: {{ order.get_items_cost|rsd }}
+Dostava: {% if order.shipping_cost %}{{ order.shipping_cost|rsd }}{% else %}besplatno{% endif %}
+UKUPNO ({{ order.get_payment_method_display|lower }}): {{ order.get_total_cost|rsd }}

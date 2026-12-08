@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="sr-Latn"><body style="margin:0;background:#f0f2ed;font-family:Arial,Helvetica,sans-serif;color:#1c201d">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0f2ed;padding:24px 0"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden">
+  <tr><td style="background:#26301c;padding:20px 28px;color:#ffffff;font-family:Georgia,serif;font-size:22px;font-weight:bold">Domaća radnja</td></tr>
+  <tr><td style="padding:28px">{% block body %}{% endblock %}</td></tr>
+  <tr><td style="padding:18px 28px;background:#f0f2ed;color:#6b726c;font-size:13px;line-height:1.5">
+    {% if shop.seller_name %}{{ shop.seller_name }}{% if shop.seller_address %}, {{ shop.seller_address }}{% endif %}<br>{% endif %}
+    {% if shop.contact_phone %}Telefon: {{ shop.contact_phone }}{% endif %}{% if shop.contact_email %} · E-pošta: {{ shop.contact_email }}{% endif %}
+  </td></tr>
+</table></td></tr></table></body></html>

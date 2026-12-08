@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Plaćanje porudžbine #{{ order.id }} – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  {% include "orders/_steps.html" with step=3 %}
+  <div class="page-head"><h1>Plaćanje porudžbine #{{ order.id }}</h1>
+    <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></div>
+  <form method="post" class="panel form" novalidate autocomplete="off">
+    {% csrf_token %}
+    <p class="lead">Za plaćanje: <strong>{{ order.get_total_cost|rsd }}</strong></p>
+    {% for e in form.non_field_errors %}<div class="alert">{{ e }}</div>{% endfor %}
+    {% include "_field.html" with field=form.number %}
+    <div class="form-row">
+      {% include "_field.html" with field=form.exp_month %}
+      {% include "_field.html" with field=form.exp_year %}
+      {% include "_field.html" with field=form.cvv %}
+    </div>
+    <div class="pay-note">{% include "icons/cash.svg" %}<p><strong>Simulacija plaćanja.</strong> Ne unosite pravu karticu.
+      Test kartice: <code>4242 4242 4242 4242</code> (uspešna), <code>4000 0000 0000 0002</code> (odbijena),
+      <code>4000 0000 0000 9995</code> (nedovoljno sredstava). Broj kartice i CVV se ne čuvaju.</p></div>
+    <button class="btn btn-large btn-block" type="submit">Plati {{ order.get_total_cost|rsd }}</button>
+    {% if failed %}
+    <h2 class="small-head">Neuspeli pokušaji</h2>
+    <ul class="plain-list">{% for p in failed %}<li>{{ p.created|date:"d.m.Y. H:i" }} · kartica ••••{{ p.card_last4 }} · {{ p.failure_reason }}</li>{% endfor %}</ul>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

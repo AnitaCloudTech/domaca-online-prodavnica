@@ -1,0 +1,7 @@
+{% autoescape off %}Poštovani/a {{ order.first_name }},
+
+{% if order.status == "paid" %}primili smo uplatu za porudžbinu #{{ order.id }} i pripremamo je za slanje.{% elif order.status == "return_requested" %}primili smo vaš zahtev za povraćaj porudžbine #{{ order.id }}. Javićemo vam se sa uputstvom za vraćanje robe.{% elif order.status == "returned" %}roba iz porudžbine #{{ order.id }} je vraćena, a novac ćemo vratiti na isti način na koji ste platili.{% elif order.status == "confirmed" %}potvrdili smo vašu porudžbinu #{{ order.id }} i pripremamo je za slanje.{% elif order.status == "shipped" %}vaša porudžbina #{{ order.id }} je predata kurirskoj službi. Kurir će vas kontaktirati pre isporuke.{% elif order.status == "delivered" %}vaša porudžbina #{{ order.id }} je isporučena. Hvala na kupovini i prijatno!{% elif order.status == "cancelled" %}vaša porudžbina #{{ order.id }} je otkazana. Ako niste vi tražili otkazivanje, javite nam se.{% endif %}
+
+{% include "emails/_items.txt" %}
+Domaća radnja{% if shop.contact_phone %}, telefon {{ shop.contact_phone }}{% endif %}
+{% endautoescape %}
