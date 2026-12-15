@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}Korpa – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  {% if items %}
+  {% include "orders/_steps.html" with step=1 %}
+  <div class="page-head"><h1>Korpa</h1><p class="muted">{{ cart|length }} {% if cart|length == 1 %}komad{% else %}komada{% endif %}</p></div>
+
+  <div class="checkout-grid">
+    <div>
+      <ul class="lines">
+        {% for item in items %}
+        <li class="line{% if item.unavailable %} is-unavailable{% endif %}">
+          <a class="line-photo" href="{{ item.product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            {% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% else %}<span class="card-placeholder">{{ item.product.name|first }}</span>{% endif %}
+          </a>
+          <div class="line-info">
+            <a class="line-name" href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+            {% if item.product.producer %}<span class="line-maker">{{ item.product.producer }}</span>{% endif %}
+            <span class="line-unit">{{ item.price|rsd }} / kom.</span>
+            {% if item.old_price %}<span class="line-note">Cena je promenjena: ranije {{ item.old_price|rsd }}, sada {{ item.price|rsd }}.</span>{% endif %}
+            {% if item.unavailable %}<span class="line-note line-note-error">Ovaj proizvod trenutno nije dostupan. Uklonite ga da biste poručili.</span>
+            {% elif item.too_many %}<span class="line-note line-note-error">Na stanju je samo {{ item.product.stock }} kom. Smanjite količinu.</span>{% endif %}
+          </div>
+          {% if not item.unavailable %}
+          <form action="{% url 'cart:add' item.product.id %}" method="post" class="line-qty">
+            {% csrf_token %}
+            <input type="hidden" name="override" value="True">
+            <div class="stepper stepper-small" data-stepper>
+              <button type="button" data-step="-1" aria-label="Smanji količinu">{% include "icons/minus.svg" %}</button>
+              <label class="visually-hidden" for="qty-{{ item.product.id }}">Količina za {{ item.product.name }}</label>
+              <input id="qty-{{ item.product.id }}" type="number" name="quantity" min="1" max="{{ item.product.stock }}" value="{{ item.quantity }}" inputmode="numeric" data-autosubmit>
+              <button type="button" data-step="1" aria-label="Povećaj količinu">{% include "icons/plus.svg" %}</button>
+            </div>
+            <noscript><button class="link" type="submit">Promeni</button></noscript>
+          </form>
+          <span class="line-total">{{ item.total_price|rsd }}</span>
+          {% else %}<span></span><span class="line-total muted">–</span>{% endif %}
+          <form action="{% url 'cart:remove' item.product.id %}" method="post" class="line-remove">
+            {% csrf_token %}
+            <button type="submit" class="icon-btn" aria-label="Ukloni {{ item.product.name }} iz korpe">{% include "icons/close.svg" %}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <aside class="summary">
+      <h2>Pregled</h2>
+      {% if free_remaining > 0 %}
+      <div class="free-ship">
+        <p>Još <strong>{{ free_remaining|rsd }}</strong> do besplatne dostave</p>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ free_progress }}" aria-label="Napredak do besplatne dostave"><span style="width: {{ free_progress }}%"></span></div>
+      </div>
+      {% elif shop.free_shipping_over and not shipping %}
+      <p class="free-ship free-ship-done">{% include "icons/check.svg" %} Dostava je besplatna</p>
+      {% endif %}
+      <dl>
+        <div><dt>Proizvodi</dt><dd>{{ subtotal|rsd }}</dd></div>
+        <div><dt>Dostava</dt><dd>{% if shipping %}{{ shipping|rsd }}{% else %}besplatno{% endif %}</dd></div>
+        <div class="summary-total"><dt>Ukupno</dt><dd>{{ total|rsd }}</dd></div>
+      </dl>
+      {% if cart.has_problems %}
+        <p class="alert">Uklonite ili izmenite označene proizvode da biste nastavili.</p>
+      {% else %}
+        <a class="btn btn-large btn-block" href="{% url 'orders:create' %}">Nastavi na poručivanje</a>
+      {% endif %}
+      <a class="summary-back" href="{% url 'shop:product_list' %}">{% include "icons/arrow-left.svg" %}Nastavi kupovinu</a>
+    </aside>
+  </div>
+  {% else %}
+  <div class="empty empty-page">
+    {% include "icons/bag.svg" %}
+    <h1>Korpa je prazna</h1>
+    <p>Dodajte proizvode iz ponude i vratite se ovde da završite porudžbinu.</p>
+    <a class="btn btn-large" href="{% url 'shop:product_list' %}">Pogledaj proizvode</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

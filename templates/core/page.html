@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load pages shop_extras %}
+{% block title %}{{ page.title }} – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  <nav class="crumbs" aria-label="Putanja"><a href="{% url 'shop:home' %}">Početna</a><span aria-hidden="true">/</span><span>{{ page.title }}</span></nav>
+  <h1>{{ page.title }}</h1>
+
+  {% if page.show_seller_info %}
+  <section class="seller-card" aria-label="Podaci o prodavcu">
+    {% if shop.seller_name %}
+    <dl>
+      <div><dt>Prodavac</dt><dd>{{ shop.seller_name }}</dd></div>
+      {% if shop.seller_address %}<div><dt>Adresa</dt><dd>{{ shop.seller_address }}</dd></div>{% endif %}
+      {% if shop.seller_pib %}<div><dt>PIB</dt><dd>{{ shop.seller_pib }}</dd></div>{% endif %}
+      {% if shop.seller_mb %}<div><dt>Matični broj</dt><dd>{{ shop.seller_mb }}</dd></div>{% endif %}
+      {% if shop.seller_activity %}<div><dt>Šifra delatnosti</dt><dd>{{ shop.seller_activity }}</dd></div>{% endif %}
+      {% if shop.contact_email %}<div><dt>E-pošta</dt><dd><a href="mailto:{{ shop.contact_email }}">{{ shop.contact_email }}</a></dd></div>{% endif %}
+      {% if shop.contact_phone %}<div><dt>Telefon</dt><dd><a href="tel:{{ shop.contact_phone }}">{{ shop.contact_phone }}</a>{% if shop.contact_hours %} <span class="muted">({{ shop.contact_hours }})</span>{% endif %}</dd></div>{% endif %}
+    </dl>
+    {% elif user.is_staff %}
+    <p class="alert">Podaci o prodavcu nisu uneti. Popunite ih u adminu: Podešavanja prodavnice. Ovu poruku vide samo administratori.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if page.show_shipping_info %}
+  <section class="ship-card">
+    <div><span class="muted">Cena dostave</span><strong>{{ shop.shipping_price|rsd }}</strong></div>
+    {% if shop.free_shipping_over %}<div><span class="muted">Besplatna dostava</span><strong>od {{ shop.free_shipping_over|rsd }}</strong></div>{% endif %}
+    <div><span class="muted">Rok isporuke</span><strong>{{ shop.delivery_days }}</strong></div>
+  </section>
+  {% endif %}
+
+  <div class="prose">{{ page.body|page_format }}</div>
+  <p class="muted page-updated">Poslednja izmena: {{ page.updated|date:"d.m.Y." }}</p>
+</div>
+{% endblock %}

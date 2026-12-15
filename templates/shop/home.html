@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker">Leskovac, Pirot, Stara i Suva planina</p>
+      <h1>Domaća zimnica, med i sir od ljudi koji ih prave.</h1>
+      <p class="lead">Svaku teglu i svaki komad sira kupujemo direktno od domaćinstva čije ime piše na proizvodu. Poručite danas, a kurir vam donosi za {{ shop.delivery_days }}.</p>
+      <div class="hero-cta">
+        <a class="btn btn-large" href="{% url 'shop:product_list' %}">Pogledajte proizvode</a>
+        {% if categories %}<a class="btn btn-ghost btn-large" href="{{ categories.0.category.get_absolute_url }}">{{ categories.0.category.name }}</a>{% endif %}
+      </div>
+    </div>
+    <div class="hero-mosaic{% if not hero %} is-empty{% endif %}" aria-hidden="true">
+      {% for p in hero %}
+        <a href="{{ p.get_absolute_url }}" class="mosaic-item mosaic-{{ forloop.counter }}" tabindex="-1">
+          <img src="{{ p.image.url }}" alt="">
+          <span class="mosaic-label">{{ p.name }}<b>{{ p.price|rsd }}</b></span>
+        </a>
+      {% empty %}
+        <div class="mosaic-item mosaic-1 mosaic-blank"></div>
+        <div class="mosaic-item mosaic-2 mosaic-blank"></div>
+        <div class="mosaic-item mosaic-3 mosaic-blank"></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="trust">
+  <div class="wrap trust-row">
+    <div class="trust-item">{% include "icons/barn.svg" %}<div><strong>Direktno od proizvođača</strong><span>Bez posrednika i veletrgovine</span></div></div>
+    <div class="trust-item">{% include "icons/truck.svg" %}<div><strong>Isporuka za {{ shop.delivery_days }}</strong><span>Kurirskom službom širom Srbije</span></div></div>
+    <div class="trust-item">{% include "icons/cash.svg" %}<div><strong>Plaćanje pouzećem</strong><span>Plaćate tek kada preuzmete paket</span></div></div>
+  </div>
+</section>
+
+{% if categories %}
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Kategorije</h2>
+      <a href="{% url 'shop:product_list' %}">Svi proizvodi</a>
+    </div>
+    <div class="cat-grid">
+      {% for c in categories %}
+      <a class="cat-tile" href="{{ c.category.get_absolute_url }}">
+        {% if c.cover %}<img src="{{ c.cover.image.url }}" alt="" loading="lazy">{% endif %}
+        <span class="cat-name">{{ c.category.name }}<small>{{ c.count }} {% if c.count == 1 %}proizvod{% else %}proizvoda{% endif %}</small></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if featured %}
+<section class="section section-tint">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Upravo stiglo</h2>
+      <a href="{% url 'shop:product_list' %}?sort=novo">Sve novo</a>
+    </div>
+    <div class="grid grid-4">{% for p in featured %}{% include "shop/_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if producers %}
+<section class="makers">
+  <div class="wrap makers-grid">
+    <div class="makers-intro">
+      <h2>Ko pravi ono što kupujete</h2>
+      <p>Radimo sa malim brojem domaćinstava i znamo svako od njih. Ime proizvođača piše na svakom proizvodu, pa uvek znate odakle stiže.</p>
+    </div>
+    <ul class="makers-list">
+      {% for m in producers %}
+      <li class="maker">
+        {% if m.name|place %}<span class="maker-place">{{ m.name|place }}</span>{% endif %}
+        <strong>{{ m.name|maker }}</strong>
+        <span class="maker-products">{% for p in m.products %}<a href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

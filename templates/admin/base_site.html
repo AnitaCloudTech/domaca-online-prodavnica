@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Domaća radnja{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">Domaća radnja <span class="admin-sub">administracija</span></a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  :root, html[data-theme="light"] {
+    --primary: #26301c; --secondary: #34412a; --accent: #dca12a; --primary-fg: #fff;
+    --header-color: #e4e9dc; --header-branding-color: #fff; --header-bg: #26301c; --header-link-color: #fff;
+    --breadcrumbs-bg: #34412a; --breadcrumbs-link-fg: #fff; --breadcrumbs-fg: #e4e9dc;
+    --link-fg: #a52a1c; --link-hover-color: #841f14; --link-selected-fg: #841f14;
+    --button-bg: #a52a1c; --button-hover-bg: #841f14; --default-button-bg: #26301c; --default-button-hover-bg: #1c201d;
+    --selected-row: #fbf1db;
+  }
+  html[data-theme="dark"] { --header-bg: #26301c; --breadcrumbs-bg: #34412a; --button-bg: #a52a1c; --button-hover-bg: #841f14; --primary: #34412a; --secondary: #26301c; }
+  @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { --header-bg: #26301c; --breadcrumbs-bg: #34412a; --button-bg: #a52a1c; --button-hover-bg: #841f14; } }
+  #site-name a { font-family: Georgia, serif; font-weight: 700; }
+  .admin-sub { font-family: system-ui, sans-serif; font-weight: 400; font-size: .8em; opacity: .75; margin-left: .35em; }
+</style>
+{% endblock %}

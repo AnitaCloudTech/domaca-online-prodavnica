@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Zasluge za fotografije – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page narrow-page">
+  <h1>Zasluge za fotografije</h1>
+  <p>Fotografije proizvoda potiču sa Wikimedia Commons i koriste se pod navedenim slobodnim licencama. Slike su isečene na format kartice.</p>
+  {% if products %}
+  <ul class="credits">
+    {% for p in products %}
+    <li>
+      <img src="{{ p.image.url }}" alt="" loading="lazy">
+      <div>
+        <a href="{{ p.get_absolute_url }}"><strong>{{ p.name }}</strong></a>
+        <p>{{ p.image_credit }}</p>
+        <p>
+          {% if p.image_source_url %}<a href="{{ p.image_source_url }}" rel="noopener">Izvorna fotografija</a>{% endif %}
+          {% if p.image_license_url %} · <a href="{{ p.image_license_url }}" rel="noopener license">Tekst licence</a>{% endif %}
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Trenutno nema fotografija sa licencom koja zahteva navođenje autora.</p>
+  {% endif %}
+</div>
+{% endblock %}

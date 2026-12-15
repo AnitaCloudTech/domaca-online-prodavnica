@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{% if category %}{{ category.name }}{% elif query %}Pretraga: {{ query }}{% else %}Svi proizvodi{% endif %} – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <nav class="crumbs" aria-label="Putanja">
+    <a href="{% url 'shop:home' %}">Početna</a><span aria-hidden="true">/</span>
+    {% if category %}<a href="{% url 'shop:product_list' %}">Proizvodi</a><span aria-hidden="true">/</span><span>{{ category.name }}</span>
+    {% else %}<span>Proizvodi</span>{% endif %}
+  </nav>
+
+  <div class="page-head">
+    <h1>{% if category %}{{ category.name }}{% elif query %}Rezultati za „{{ query }}”{% else %}Svi proizvodi{% endif %}</h1>
+    <p class="muted">{{ total }} {% if total == 1 %}proizvod{% else %}proizvoda{% endif %}</p>
+  </div>
+
+  <div class="catalog">
+    <aside class="filters" aria-label="Filteri">
+      <h2 class="filters-title">Kategorije</h2>
+      <ul class="filter-list">
+        <li><a href="{% url 'shop:product_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}" {% if not category %}aria-current="page"{% endif %}>Sve kategorije</a></li>
+        {% for c in nav_categories %}
+          <li><a href="{{ c.get_absolute_url }}" {% if category and category.slug == c.slug %}aria-current="page"{% endif %}>{{ c.name }}<span>{{ c.n }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </aside>
+
+    <section>
+      <form class="toolbar" method="get">
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        <label class="check">
+          <input type="checkbox" name="na_stanju" value="1" {% if in_stock %}checked{% endif %} data-autosubmit>
+          <span>Samo proizvodi na stanju</span>
+        </label>
+        <label class="sort">
+          <span>Redosled</span>
+          <select name="sort" data-autosubmit>
+            {% for key, label in sorts %}<option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <noscript><button class="btn btn-small" type="submit">Primeni</button></noscript>
+      </form>
+
+      {% if page.object_list %}
+        <div class="grid grid-3">{% for p in page.object_list %}{% include "shop/_card.html" %}{% endfor %}</div>
+        {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Stranice">
+          {% if page.has_previous %}<a class="btn btn-ghost" href="?strana={{ page.previous_page_number }}&sort={{ sort }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock %}&na_stanju=1{% endif %}">Prethodna</a>{% endif %}
+          <span>Strana {{ page.number }} od {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="btn btn-ghost" href="?strana={{ page.next_page_number }}&sort={{ sort }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock %}&na_stanju=1{% endif %}">Sledeća</a>{% endif %}
+        </nav>
+        {% endif %}
+      {% else %}
+        <div class="empty">
+          {% include "icons/search.svg" %}
+          <h2>Nema proizvoda za ovu pretragu</h2>
+          <p>Probajte drugu reč, na primer „med” ili „sir”, ili pogledajte celu ponudu.</p>
+          <a class="btn" href="{% url 'shop:product_list' %}">Prikaži sve proizvode</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

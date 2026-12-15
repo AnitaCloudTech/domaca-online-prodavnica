@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load shop_extras %}
+{% block title %}{{ product.name }} – Domaća radnja{% endblock %}
+{% block description %}{{ product.description|default:product.name|truncatechars:155 }}{% endblock %}
+{% block og_title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <nav class="crumbs" aria-label="Putanja">
+    <a href="{% url 'shop:home' %}">Početna</a><span aria-hidden="true">/</span>
+    <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a><span aria-hidden="true">/</span>
+    <span>{{ product.name }}</span>
+  </nav>
+
+  <div class="product">
+    <figure class="product-media">
+      <div class="product-photo">
+        {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" width="800" height="1000">
+        {% else %}<span class="card-placeholder">{{ product.name|first }}</span>{% endif %}
+      </div>
+      {% if product.image_credit %}
+      <figcaption>Foto: {% if product.image_source_url %}<a href="{{ product.image_source_url }}" rel="noopener">{{ product.image_credit }}</a>{% else %}{{ product.image_credit }}{% endif %}{% if product.image_license_url %} (<a href="{{ product.image_license_url }}" rel="noopener license">licenca</a>){% endif %}</figcaption>
+      {% endif %}
+    </figure>
+
+    <div class="product-info">
+      {% if product.producer %}
+      <p class="product-maker">{{ product.producer|maker }}{% if product.producer|place %}<span>{{ product.producer|place }}</span>{% endif %}</p>
+      {% endif %}
+      <h1>{{ product.name }}</h1>
+      <p class="product-price">{{ product.price|rsd }}</p>
+
+      {% if product.in_stock %}
+        <p class="stock {% if product.stock <= 5 %}stock-low{% else %}stock-ok{% endif %}">
+          <span class="dot" aria-hidden="true"></span>
+          {% if product.stock <= 5 %}Još samo {{ product.stock }} kom. na stanju{% else %}Na stanju, šaljemo odmah{% endif %}
+        </p>
+        <form action="{% url 'cart:add' product.id %}" method="post" class="buy">
+          {% csrf_token %}
+          <div class="stepper" data-stepper>
+            <button type="button" data-step="-1" aria-label="Smanji količinu">{% include "icons/minus.svg" %}</button>
+            <label class="visually-hidden" for="id_quantity">Količina</label>
+            <input id="id_quantity" type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" inputmode="numeric">
+            <button type="button" data-step="1" aria-label="Povećaj količinu">{% include "icons/plus.svg" %}</button>
+          </div>
+          <button class="btn btn-large btn-block" type="submit">{% include "icons/bag.svg" %}<span>Dodaj u korpu</span></button>
+        </form>
+      {% else %}
+        <p class="stock stock-out"><span class="dot" aria-hidden="true"></span>Trenutno nema na stanju</p>
+        <a class="btn btn-ghost btn-large btn-block" href="{{ product.category.get_absolute_url }}">Pogledaj slične proizvode</a>
+      {% endif %}
+
+      <ul class="perks">
+        <li>{% include "icons/truck.svg" %}<span><strong>Isporuka za {{ shop.delivery_days }}</strong> kurirskom službom na adresu</span></li>
+        <li>{% include "icons/cash.svg" %}<span><strong>Plaćanje pouzećem</strong>, dostava {{ shop.shipping_price|rsd }}{% if shop.free_shipping_over %}, besplatna od {{ shop.free_shipping_over|rsd }}{% endif %}</span></li>
+        <li>{% include "icons/barn.svg" %}<span><strong>Direktno od proizvođača</strong>{% if product.producer %}: {{ product.producer }}{% endif %}</span></li>
+      </ul>
+
+      {% if product.description %}
+      <section class="product-desc">
+        <h2>Opis</h2>
+        <p>{{ product.description|linebreaksbr }}</p>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if same_maker %}
+  <section class="section-inline">
+    <div class="section-head"><h2>Još od proizvođača {{ product.producer|maker }}</h2></div>
+    <div class="grid grid-4">{% for p in same_maker %}{% include "shop/_card.html" %}{% endfor %}</div>
+  </section>
+  {% elif related %}
+  <section class="section-inline">
+    <div class="section-head"><h2>Iz iste kategorije</h2><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></div>
+    <div class="grid grid-4">{% for p in related %}{% include "shop/_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

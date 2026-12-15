@@ -1,0 +1,24 @@
+{% load shop_extras %}
+<article class="card{% if not p.in_stock %} is-out{% endif %}">
+  <a class="card-media" href="{{ p.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    {% if p.image %}<img src="{{ p.image.url }}" alt="" loading="lazy" width="800" height="1000">
+    {% else %}<span class="card-placeholder">{{ p.name|first }}</span>{% endif %}
+    {% if not p.in_stock %}<span class="tag tag-out">Nema na stanju</span>
+    {% elif p.stock <= 5 %}<span class="tag tag-low">Još {{ p.stock }} kom.</span>{% endif %}
+  </a>
+  <div class="card-body">
+    {% if p.producer %}<p class="card-maker">{{ p.producer|maker }}{% if p.producer|place %}<span>{{ p.producer|place }}</span>{% endif %}</p>{% endif %}
+    <h3 class="card-title"><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></h3>
+    <div class="card-foot">
+      <span class="price">{{ p.price|rsd }}</span>
+      {% if p.in_stock %}
+      <form action="{% url 'cart:add' p.id %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="quantity" value="1">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-small" type="submit" aria-label="Dodaj {{ p.name }} u korpu">{% include "icons/plus.svg" %}<span>U korpu</span></button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</article>
