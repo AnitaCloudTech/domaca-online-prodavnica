@@ -30,7 +30,7 @@ jobs:
       POSTGRES_PASSWORD: ci-lozinka
       DJANGO_SECRET_KEY: ci-samo-za-testove
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -51,7 +51,7 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: >-
           semgrep scan --config .semgrep.yml --config p/django --config p/python
           --config p/dockerfile --config p/secrets --metrics=off --error
@@ -61,7 +61,7 @@ jobs:
     env:
       TRIVY: aquasec/trivy:0.76.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Docker image se gradi
         run: docker build --pull -t prodavnica:ci .
       - name: Trivy – konfiguracija i tajne
