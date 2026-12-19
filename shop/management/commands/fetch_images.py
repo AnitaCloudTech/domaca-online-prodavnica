@@ -169,7 +169,7 @@ class Command(BaseCommand):
 
         done, skipped, failed = 0, 0, []
         for product in products:
-            if product.image and not force:
+            if product.image and not force and product.image.storage.exists(product.image.name):
                 skipped += 1
                 continue
             source = SOURCES.get(product.slug, {"files": [], "search": [product.name]})

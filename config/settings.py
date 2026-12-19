@@ -164,6 +164,11 @@ SPECTACULAR_SETTINGS = {
 
 # Nginx postavlja X-Real-IP; uključeno samo u produkciji, gde aplikacija nije direktno dostupna
 USE_X_REAL_IP = env_bool("DJANGO_USE_X_REAL_IP", False)
+# Iza platforme kao Render (Cloudflare ispred): zaglavlje sa stvarnom IP adresom kupca, npr. "True-Client-IP".
+# NIKAD X-Forwarded-For: Render ga ne briše, nego samo dopisuje, pa ga napadač može lažirati.
+CLIENT_IP_HEADER = os.environ.get("DJANGO_CLIENT_IP_HEADER", "").strip()
+# Slike proizvoda preko Django-a kad ispred nema Nginx-a (Render). Za malu prodavnicu je dovoljno.
+SERVE_MEDIA = env_bool("DJANGO_SERVE_MEDIA", False)
 
 # E-pošta: u razvoju se mejlovi ispisuju u log (make logs), u produkciji idu preko SMTP-a (npr. AWS SES)
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")

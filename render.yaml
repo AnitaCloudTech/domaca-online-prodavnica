@@ -1,0 +1,54 @@
+# Render Blueprint: besplatno pokretanje (web servis iz Dockerfile-a + PostgreSQL baza).
+# Render → New → Blueprint → izaberi ovaj repozitorijum. Detalji i ograničenja: docs/RENDER.md
+databases:
+  - name: prodavnica-db
+    plan: free
+    databaseName: prodavnica
+    user: prodavnica
+
+services:
+  - type: web
+    name: domaca-radnja
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true          # Render pravi nasumičan ključ; nije u repozitorijumu
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: DJANGO_SECURE_COOKIES
+        value: "1"
+      - key: DJANGO_CLIENT_IP_HEADER
+        value: True-Client-IP        # stvarna IP kupca (Cloudflare ispred Render-a), za blokadu prijave
+      - key: DJANGO_SERVE_MEDIA
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "2"                   # besplatna instanca ima malo memorije
+      - key: POSTGRES_HOST
+        fromDatabase: {name: prodavnica-db, property: host}
+      - key: POSTGRES_PORT
+        fromDatabase: {name: prodavnica-db, property: port}
+      - key: POSTGRES_DB
+        fromDatabase: {name: prodavnica-db, property: database}
+      - key: POSTGRES_USER
+        fromDatabase: {name: prodavnica-db, property: user}
+      - key: POSTGRES_PASSWORD
+        fromDatabase: {name: prodavnica-db, property: password}
+      - key: SEED_DATA
+        value: "1"
+      - key: SEED_DEMO
+        value: "0"                   # demo nalozi imaju javne lozinke – nikad na javnom serveru
+      - key: FETCH_IMAGES
+        value: "1"                   # disk se briše pri gašenju, pa se slike pri pokretanju preuzimaju ponovo
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: admin
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false                  # Render traži da je upišeš pri pravljenju; ne čuva se u Git-u
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.console.EmailBackend

@@ -19,6 +19,11 @@ LOCK_MINUTES = 15
 def client_ip(request):
     if request is None:
         return "unknown"
+    header = getattr(settings, "CLIENT_IP_HEADER", "")
+    if header:
+        value = request.META.get("HTTP_" + header.upper().replace("-", "_"), "").strip()
+        if value:
+            return value
     if getattr(settings, "USE_X_REAL_IP", False) and request.META.get("HTTP_X_REAL_IP"):
         return request.META["HTTP_X_REAL_IP"]  # postavlja ga naš Nginx; aplikacija nije direktno dostupna
     return request.META.get("REMOTE_ADDR", "unknown")
