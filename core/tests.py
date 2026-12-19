@@ -133,3 +133,22 @@ class SecurityHeaderTests(TestCase):
         from django.conf import settings
         self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
         self.assertEqual(settings.SESSION_COOKIE_SAMESITE, "Lax")
+
+
+class ClientIpTests(TestCase):
+    """Iza Render-a (Cloudflare) prava IP adresa kupca dolazi u zaglavlju True-Client-IP."""
+
+    def _req(self, **meta):
+        from django.test import RequestFactory
+        return RequestFactory().get("/", REMOTE_ADDR="10.0.0.5", **meta)
+
+    def test_default_uses_remote_addr_and_ignores_forwarded_for(self):
+        from core.security import client_ip
+        self.assertEqual(client_ip(self._req(HTTP_X_FORWARDED_FOR="1.2.3.4")), "10.0.0.5")
+
+    def test_configured_header_is_used(self):
+        from django.test import override_settings
+        from core.security import client_ip
+        with override_settings(CLIENT_IP_HEADER="True-Client-IP"):
+            self.assertEqual(client_ip(self._req(HTTP_TRUE_CLIENT_IP="203.0.113.7")), "203.0.113.7")
+            self.assertEqual(client_ip(self._req()), "10.0.0.5")          # zaglavlja nema → REMOTE_ADDR
