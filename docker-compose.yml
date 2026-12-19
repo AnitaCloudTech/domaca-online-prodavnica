@@ -1,0 +1,48 @@
+# Lokalni razvoj i demonstracija. Pokretanje JEDNOM KOMANDOM:  make up
+# (napravi .env iz .env.example ako ne postoji, pa pokrene  docker compose up --build).
+# Lozinke se NE upisuju ovde: dolaze samo iz .env, koji nije u Git-u.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-prodavnica}
+      POSTGRES_USER: ${POSTGRES_USER:-prodavnica}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD?nema .env fajla - pokreni  cp .env.example .env  ili  make up}"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-prodavnica} -d ${POSTGRES_DB:-prodavnica}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"   # dostupno samo sa tvog računara (za pgAdmin/DBeaver)
+
+  web:
+    build: .
+    user: "${UID:-1000}:${GID:-1000}"   # radi kao tvoj korisnik, da može da piše u montiran folder
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_DB: ${POSTGRES_DB:-prodavnica}
+      POSTGRES_USER: ${POSTGRES_USER:-prodavnica}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD?nema .env fajla - pokreni  cp .env.example .env  ili  make up}"
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      SEED_DATA: ${SEED_DATA:-1}
+      SEED_DEMO: ${SEED_DEMO:-1}            # testni korisnici svih uloga + demo porudžbine
+      FETCH_IMAGES: ${FETCH_IMAGES:-1}      # slike proizvoda sa Wikimedia Commons (sa autorom i licencom)
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-admin}
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

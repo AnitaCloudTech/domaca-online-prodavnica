@@ -1,0 +1,37 @@
+# HTTPS konfiguracija – koristi se posle dobijanja Let's Encrypt sertifikata (vidi docs/AWS.md, korak 8)
+# Zameni primer.rs svojim domenom i kopiraj preko nginx/default.conf
+
+upstream django {
+    server web:8000;
+}
+
+server {
+    listen 80;
+    server_name primer.rs www.primer.rs;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name primer.rs www.primer.rs;
+
+    ssl_certificate     /etc/letsencrypt/live/primer.rs/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/primer.rs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    client_max_body_size 10M;
+
+    location /static/ { alias /static/; expires 30d; access_log off; }
+    location /media/  { alias /media/;  expires 7d; }
+
+    location / {
+        proxy_pass http://django;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
