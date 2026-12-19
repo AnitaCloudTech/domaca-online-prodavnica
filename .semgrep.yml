@@ -1,0 +1,323 @@
+# Semgrep pravila za projekat „Domaća radnja” (Django + PostgreSQL + Docker)
+#
+# Pokretanje:
+#   make semgrep                                   # preko Docker-a, bez instalacije
+#   semgrep scan --config .semgrep.yml             # ako je semgrep instaliran (pipx install semgrep)
+#
+# Uz ova pravila make semgrep pokreće i zvanične skupove: p/django, p/python, p/dockerfile, p/secrets.
+
+rules:
+  # ---------------------------------------------------------------- Podešavanja
+  - id: django-debug-hardcoded-true
+    languages: [python]
+    severity: ERROR
+    message: >-
+      DEBUG je fiksno postavljen na True. U produkciji to otkriva kod, putanje i podešavanja
+      svakome ko izazove grešku. Čitaj vrednost iz environment varijable (DJANGO_DEBUG).
+    paths:
+      include: ["/config/settings*.py"]
+    pattern: DEBUG = True
+    metadata:
+      cwe: "CWE-489: Active Debug Code"
+      category: security
+
+  - id: django-secret-key-hardcoded
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SECRET_KEY je upisan direktno u kod. Ko ima pristup repozitorijumu može da falsifikuje
+      sesije i CSRF tokene. Čitaj ga iz DJANGO_SECRET_KEY.
+    paths:
+      include: ["/config/settings*.py"]
+    patterns:
+      - pattern: SECRET_KEY = "..."
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      category: security
+
+  - id: django-allowed-hosts-wildcard
+    languages: [python]
+    severity: WARNING
+    message: >-
+      ALLOWED_HOSTS sadrži "*". To omogućava Host header napade (npr. lažni linkovi u
+      e-pošti za reset lozinke). Navedi tačne domene.
+    paths:
+      include: ["/config/settings*.py"]
+    pattern-either:
+      - pattern: ALLOWED_HOSTS = [..., "*", ...]
+      - pattern: ALLOWED_HOSTS = "*"
+    metadata:
+      category: security
+
+  # ---------------------------------------------------------------- SQL injection
+  - id: django-raw-sql-string-building
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL upit se sastavlja spajanjem stringova (f-string, % ili +). To je SQL injection.
+      Koristi Django ORM ili parametre: cursor.execute("... WHERE id = %s", [vrednost]).
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+      - pattern: $M.objects.raw(f"...", ...)
+      - pattern: $M.objects.raw("..." % $X, ...)
+      - pattern: $M.objects.raw("..." + $X, ...)
+      - pattern: $M.objects.raw("...".format(...), ...)
+      - pattern: RawSQL(f"...", ...)
+      - pattern: RawSQL("..." % $X, ...)
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A03:2021 - Injection"
+      category: security
+
+  - id: django-queryset-extra
+    languages: [python]
+    severity: WARNING
+    message: >-
+      QuerySet.extra() je zastareo i lako vodi u SQL injection. Zameni ga ORM izrazima
+      (annotate, F, Q, Func).
+    pattern: $QS.extra(...)
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      category: security
+
+  # ---------------------------------------------------------------- XSS
+  - id: django-mark-safe-dynamic
+    languages: [python]
+    severity: ERROR
+    message: >-
+      mark_safe() se poziva sa promenljivom vrednošću. Ako ona sadrži unos korisnika
+      (naziv proizvoda, napomena porudžbine…), to je XSS. Koristi format_html().
+    patterns:
+      - pattern: mark_safe($X)
+      - pattern-not: mark_safe("...")
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      owasp: "A03:2021 - Injection"
+      category: security
+
+  - id: django-template-safe-filter
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      Filter |safe isključuje escaping. Opis proizvoda i napomene unose ljudi, pa |safe nad
+      njima znači XSS. Koristi |linebreaksbr ili ostavi podrazumevani escaping.
+    paths:
+      include: ["/templates/**/*.html", "/*/templates/**/*.html"]
+    pattern-regex: '\|\s*safe\b'
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      category: security
+
+  - id: django-template-autoescape-off
+    languages: [generic]
+    severity: ERROR
+    message: Blok {% autoescape off %} isključuje zaštitu od XSS-a za ceo sadržaj bloka.
+    paths:
+      include: ["/templates/**/*.html", "/*/templates/**/*.html"]
+    pattern-regex: '\{%\s*autoescape\s+off\s*%\}'
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      category: security
+
+  # ---------------------------------------------------------------- CSRF / redirect
+  - id: django-csrf-exempt
+    languages: [python]
+    severity: ERROR
+    message: >-
+      @csrf_exempt isključuje CSRF zaštitu. Za korpu i poručivanje to znači da tuđi sajt
+      može da napravi porudžbinu u ime kupca. Ako je ovo webhook (npr. procesor plaćanja),
+      proveri potpis zahteva i dodaj nosemgrep komentar sa objašnjenjem.
+    pattern: |
+      @csrf_exempt
+      def $F(...):
+        ...
+    metadata:
+      cwe: "CWE-352: Cross-Site Request Forgery"
+      category: security
+
+  - id: django-open-redirect
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Preusmeravanje na adresu iz zahteva bez provere (open redirect). Napadač može da pošalje
+      link koji posle prijave vodi na lažnu stranicu. Proveri adresu sa
+      url_has_allowed_host_and_scheme().
+    pattern-either:
+      - pattern: redirect(request.$M.get(...))
+      - pattern: redirect(request.$M[...])
+      - pattern: HttpResponseRedirect(request.$M.get(...))
+      - pattern: HttpResponseRedirect(request.$M[...])
+    metadata:
+      cwe: "CWE-601: Open Redirect"
+      category: security
+
+  # ---------------------------------------------------------------- Pravila specifična za prodavnicu
+  - id: shop-price-from-request
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Cena se uzima iz zahteva korisnika. Kupac može da je promeni u pretraživaču i plati
+      1 RSD. Cenu uvek čitaj iz baze (product.price).
+    pattern-either:
+      - pattern: $F(..., price=request.$M.get(...), ...)
+      - pattern: $F(..., price=request.$M[...], ...)
+      - pattern: $F(..., price=Decimal(request.$M.get(...)), ...)
+      - pattern: $F(..., price=Decimal(request.$M[...]), ...)
+      - pattern: $OBJ.price = request.$M.get(...)
+      - pattern: $OBJ.price = request.$M[...]
+    metadata:
+      cwe: "CWE-602: Client-Side Enforcement of Server-Side Security"
+      category: security
+
+  - id: shop-order-lookup-without-owner
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Porudžbina se učitava samo po ID-u, bez provere vlasnika. Kupac koji promeni broj u
+      adresi (/porudzbine/124/) vidi tuđe ime, adresu i telefon (IDOR). Dodaj user=request.user.
+    paths:
+      include: ["/orders/**/*.py", "/*/views*.py"]
+      exclude: ["**/admin.py", "**/tests*.py"]
+    pattern-either:
+      - patterns:
+          - pattern: get_object_or_404(Order, ...)
+          - pattern-not: get_object_or_404(Order, ..., user=$U, ...)
+      - patterns:
+          - pattern: Order.objects.get(...)
+          - pattern-not: Order.objects.get(..., user=$U, ...)
+    metadata:
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      owasp: "A01:2021 - Broken Access Control"
+      category: security
+
+  - id: shop-select-for-update-outside-atomic
+    languages: [python]
+    severity: ERROR
+    message: >-
+      select_for_update() van transaction.atomic() ne zaključava red (a u PostgreSQL-u baca
+      grešku). Bez zaključavanja dve istovremene porudžbine mogu prodati isti poslednji komad.
+    patterns:
+      - pattern: $M.objects.select_for_update(...)
+      - pattern-not-inside: |
+          with transaction.atomic(...):
+            ...
+      - pattern-not-inside: |
+          with transaction.atomic:
+            ...
+      - pattern-not-inside: |
+          @transaction.atomic
+          def $F(...):
+            ...
+    metadata:
+      category: correctness
+
+  - id: shop-stock-update-without-f-expression
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Lager se menja čitanjem u Python i ponovnim upisom (stock -= n; save()). Kod istovremenih
+      porudžbina jedna izmena pregazi drugu. Koristi F("stock") - n u update().
+    pattern-either:
+      - pattern: |
+          $P.stock -= $N
+          ...
+          $P.save(...)
+      - pattern: |
+          $P.stock = $P.stock - $N
+          ...
+          $P.save(...)
+    metadata:
+      category: correctness
+
+  - id: django-modelform-all-fields
+    languages: [python]
+    severity: WARNING
+    message: >-
+      ModelForm sa fields = "__all__" ili exclude dozvoljava korisniku da menja polja koja
+      ne bi smeo (npr. status porudžbine ili user). Navedi tačnu listu polja.
+    pattern-either:
+      - pattern: |
+          class Meta:
+            ...
+            fields = "__all__"
+      - pattern: |
+          class Meta:
+            ...
+            exclude = $X
+    paths:
+      exclude: ["**/admin.py"]
+    metadata:
+      cwe: "CWE-915: Mass Assignment"
+      category: security
+
+  # ---------------------------------------------------------------- Opšte opasne funkcije
+  - id: python-dangerous-exec
+    languages: [python]
+    severity: ERROR
+    message: eval()/exec() nad promenljivim podacima omogućava izvršavanje proizvoljnog koda.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+    metadata:
+      cwe: "CWE-95: Eval Injection"
+      category: security
+
+  - id: python-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: >-
+      pickle i yaml.load bez SafeLoader-a mogu izvršiti kod iz podataka. Za podatke koji
+      dolaze spolja koristi json ili yaml.safe_load.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+    metadata:
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+      category: security
+
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess sa shell=True i promenljivim argumentima vodi u command injection.
+    patterns:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      category: security
+
+  # ---------------------------------------------------------------- Docker
+  - id: compose-postgres-port-public
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Port baze 5432 je otvoren na svim mrežnim interfejsima. Na serveru to znači da je baza
+      dostupna sa interneta. Ukloni mapiranje ili ga veži za 127.0.0.1 ("127.0.0.1:5432:5432").
+    paths:
+      include: ["docker-compose*.yml", "compose*.yml"]
+    pattern-regex: '-\s*"?(0\.0\.0\.0:)?5432:5432'
+    metadata:
+      cwe: "CWE-668: Exposure of Resource to Wrong Sphere"
+      category: security
+
+  - id: compose-hardcoded-password
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Lozinka je upisana direktno u docker-compose fajl. Prebaci je u .env (koji nije u Git-u)
+      i koristi ${POSTGRES_PASSWORD}.
+    paths:
+      include: ["docker-compose*.yml", "compose*.yml"]
+    pattern-regex: '(PASSWORD|SECRET_KEY)\s*[:=]\s*(?!\$\{)["'']?[^\s"''$][^\s"'']*'
+    metadata:
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      category: security

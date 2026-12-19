@@ -1,0 +1,24 @@
+# Dependabot jednom nedeljno proverava zavisnosti i otvara pull request kada izađe nova verzija.
+# Na svaki takav pull request automatski se pokreću testovi, Semgrep i Trivy (ci.yml).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      zakrpe:
+        update-types: [patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

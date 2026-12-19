@@ -1,0 +1,6 @@
+# Propusti koje je Trivy prijavio, a koje svesno prihvatamo.
+# Za svaki upiši ID, razlog i datum kada ponovo proveriti. Primer:
+#
+# CVE-2099-12345   # ne koristimo pogođenu funkciju (XML parser); proveriti 2027-01-01
+#
+# Pravilo za Dockerfile/compose se utišava na isti način, npr. DS-0026.

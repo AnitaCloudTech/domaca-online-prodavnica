@@ -1,0 +1,74 @@
+# Pri svakom push-u i pull request-u: testovi na PostgreSQL-u, Semgrep i provera Docker build-a.
+name: Provera
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testovi:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: prodavnica
+          POSTGRES_USER: prodavnica
+          POSTGRES_PASSWORD: ci-lozinka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U prodavnica -d prodavnica"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_DB: prodavnica
+      POSTGRES_USER: prodavnica
+      POSTGRES_PASSWORD: ci-lozinka
+      DJANGO_SECRET_KEY: ci-samo-za-testove
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Nedostaju migracije?
+        run: python manage.py makemigrations --check --dry-run
+      - name: Testovi
+        run: python manage.py test
+      - name: Provera produkcijskih podešavanja
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_ALLOWED_HOSTS: example.com
+        run: python manage.py check --deploy --fail-level ERROR
+
+  semgrep:
+    runs-on: ubuntu-24.04
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          semgrep scan --config .semgrep.yml --config p/django --config p/python
+          --config p/dockerfile --config p/secrets --metrics=off --error
+
+  docker:
+    runs-on: ubuntu-24.04
+    env:
+      TRIVY: aquasec/trivy:0.76.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker image se gradi
+        run: docker build --pull -t prodavnica:ci .
+      - name: Trivy – konfiguracija i tajne
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src $TRIVY config --exit-code 1 --severity MEDIUM,HIGH,CRITICAL .
+          docker run --rm -v "$PWD:/src" -w /src $TRIVY fs --scanners secret --exit-code 1 .
+      - name: Trivy – propusti u image-u
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro"
+          $TRIVY image --ignorefile /.trivyignore --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 prodavnica:ci

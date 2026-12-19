@@ -1,0 +1,8 @@
+# Fajlovi koje Semgrep preskače
+.venv/
+venv/
+staticfiles/
+media/
+backups/
+**/migrations/
+.git/
