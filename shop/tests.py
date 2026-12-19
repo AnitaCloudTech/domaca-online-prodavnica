@@ -168,6 +168,23 @@ class ImageFetchTests(TestCase):
         with self.ajvar.image.open() as f:
             self.assertEqual(Image.open(f).size, (800, 1000))
 
+    def test_local_seed_image_wins_and_needs_no_network(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        with open(f"{folder}/bagremov-med.png", "wb") as f:
+            Image.new("RGB", (900, 900), (240, 180, 20)).save(f, "PNG")
+        with open(f"{folder}/bagremov-med.txt", "w", encoding="utf-8") as f:
+            f.write("Ana Anić / CC0\nhttps://primer.rs/med\n")
+        client = FakeCommons(searches={"acacia honey": [_page("Honey.jpg", lic="CC0")]})
+        with mock.patch.object(FetchCommand, "local_dir", folder):
+            run_fetch(client, only="bagremov-med")
+        self.med.refresh_from_db()
+        self.assertEqual(client.downloads, [])                 # Commons nije ni pitan
+        self.assertEqual(self.med.image_credit, "Ana Anić / CC0")
+        self.assertEqual(self.med.image_source_url, "https://primer.rs/med")
+        with self.med.image.open() as f:
+            self.assertEqual(Image.open(f).size, (800, 1000))
+
     def test_existing_image_kept_unless_force(self):
         client = FakeCommons(titles={"Ajvar, Srbija.jpg": _page("Ajvar, Srbija.jpg")})
         run_fetch(client, only="ajvar-pecene-paprike")

@@ -5,7 +5,11 @@ Preuzima slike proizvoda sa Wikimedia Commons (samo slobodne licence) i zapisuje
     python manage.py fetch_images --force    # zameni i postojeće slike
     python manage.py fetch_images --only ajvar-pecene-paprike
 
-Za svaki proizvod prvo se probaju ručno odabrani fajlovi, pa pretraga po ključnim rečima.
+Redosled za svaki proizvod:
+  1. sopstvena slika iz shop/seed_images/<slug>.jpg (ide u Docker image, pa ostaje i posle restarta)
+  2. ručno odabrani fajlovi sa Commons-a
+  3. pretraga po ključnim rečima
+Uz sopstvenu sliku može da stoji <slug>.txt: prvi red je autor i licenca, drugi (nije obavezan) link izvora.
 Slika se seče na odnos 4:5 (oblik kartice) i čuva kao JPEG 800x1000.
 """
 import io
@@ -15,6 +19,7 @@ import time
 import urllib.parse
 import urllib.request
 from html import unescape
+from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
@@ -25,6 +30,9 @@ from shop.models import Product
 API = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "DomacaRadnja/1.0 (Django prodavnica; https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia)"
 TARGET = (800, 1000)
+LOCAL_DIR = Path(__file__).resolve().parents[2] / "seed_images"
+LOCAL_EXT = (".jpg", ".jpeg", ".png", ".webp")
+LOCAL_CREDIT = "Fotografija: autorka projekta"
 
 # Ručno odabrane fotografije (redom po prioritetu) + rezervni pojmovi za pretragu
 SOURCES = {
@@ -42,10 +50,13 @@ SOURCES = {
                       "match": ["pepper", "paprika", "turšija", "tursija", "pickle"]},
     "bagremov-med": {"files": [], "search": ["acacia honey", "honey jar"],
                      "match": ["honey", "miel", "acacia", "bagrem", "мед"]},
-    "livadski-med": {"files": [], "search": ["wildflower honey jar", "honey jar", "honey"],
+    "livadski-med": {"files": ["Small Honey Jar with Honeycomb - 51330849013.jpg", "Honey from jar.jpg"],
+                     "search": ["wildflower honey jar", "honey jar", "honey"],
                      "match": ["honey", "miel", "мед"]},
-    "propolis-kapi": {"files": [], "search": ["propolis tincture", "propolis"], "match": ["propolis", "прополис"]},
-    "sir-iz-kace": {"files": [], "search": ["Sjenica cheese", "Serbian white cheese", "white brined cheese"],
+    "propolis-kapi": {"files": ["Прополис.jpg", "Propolis - 2017.jpg", "Propolis taruvaik.jpg"], "search": ["propolis tincture", "propolis"], "match": ["propolis", "прополис"]},
+    "sir-iz-kace": {"files": ["Bulgarischer Salzlakenkäse ist nicht immer Schafskäse.jpg", "Feta Cheese.jpg",
+                              "White brine cheese 2.jpg"],
+                    "search": ["Sjenica cheese", "Serbian white cheese", "white brined cheese"],
                     "match": ["cheese", "sir", "sirenje", "сир", "feta", "fromage"]},
     "kajmak": {
         "files": ["Kaymak from Montenegro 01.jpg", "Kaymak in Montenegro.jpg"],
@@ -153,9 +164,26 @@ def candidate_from_page(page):
     }
 
 
+def local_candidate(slug, folder):
+    """Sopstvena slika iz repozitorijuma, ako postoji. Vraća dict sa bajtovima i zaslugama."""
+    for ext in LOCAL_EXT:
+        path = folder / f"{slug}{ext}"
+        if path.is_file():
+            credit, source = LOCAL_CREDIT, ""
+            txt = folder / f"{slug}.txt"
+            if txt.is_file():
+                lines = [l.strip() for l in txt.read_text(encoding="utf-8").splitlines() if l.strip()]
+                credit = lines[0] if lines else credit
+                source = lines[1] if len(lines) > 1 and lines[1].startswith("https://") else ""
+            return {"title": f"seed_images/{path.name}", "data": path.read_bytes(),
+                    "credit": credit, "source_url": source, "license_url": ""}
+    return None
+
+
 class Command(BaseCommand):
     help = "Preuzima slobodno licencirane slike proizvoda sa Wikimedia Commons"
     client_factory = CommonsClient  # testovi ovo zamenjuju lažnim serverom
+    local_dir = LOCAL_DIR
 
     def add_arguments(self, parser):
         parser.add_argument("--force", action="store_true", help="zameni i postojeće slike")
@@ -174,12 +202,16 @@ class Command(BaseCommand):
                 continue
             source = SOURCES.get(product.slug, {"files": [], "search": [product.name]})
             try:
-                cand = self.find(client, source)
-                if not cand:
-                    failed.append(product.name)
-                    self.stdout.write(self.style.WARNING(f"  {product.name}: nije pronađena slika sa slobodnom licencom"))
-                    continue
-                jpeg = crop_to_card(client.download(cand["url"]))
+                cand = local_candidate(product.slug, Path(self.local_dir))
+                if cand:
+                    jpeg = crop_to_card(cand["data"])
+                else:
+                    cand = self.find(client, source)
+                    if not cand:
+                        failed.append(product.name)
+                        self.stdout.write(self.style.WARNING(f"  {product.name}: nije pronađena slika sa slobodnom licencom"))
+                        continue
+                    jpeg = crop_to_card(client.download(cand["url"]))
             except Exception as e:  # mreža, neispravna slika...
                 failed.append(product.name)
                 self.stdout.write(self.style.WARNING(f"  {product.name}: greška ({e})"))
@@ -205,7 +237,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f"Gotovo. Novih slika: {done}, preskočeno (već imaju sliku): {skipped}"))
         if failed:
-            self.stdout.write(self.style.WARNING("Bez slike ostali: " + ", ".join(failed) + ". Dodaj ih ručno u adminu."))
+            self.stdout.write(self.style.WARNING("Bez slike ostali: " + ", ".join(failed) + ". Stavi sliku u shop/seed_images/<slug>.jpg."))
 
     def find(self, client, source):
         for title in source.get("files", []):
