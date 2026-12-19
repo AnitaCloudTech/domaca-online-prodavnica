@@ -3,7 +3,16 @@ set -e
 
 if [ -n "$POSTGRES_HOST" ]; then
   echo "Čekam bazu na $POSTGRES_HOST:${POSTGRES_PORT:-5432}..."
-  until nc -z "$POSTGRES_HOST" "${POSTGRES_PORT:-5432}"; do sleep 1; done
+  tries=0
+  until nc -z "$POSTGRES_HOST" "${POSTGRES_PORT:-5432}" 2>/dev/null; do
+    tries=$((tries + 1))
+    if [ "$tries" -ge 120 ]; then
+      echo "GREŠKA: baza $POSTGRES_HOST nije dostupna ni posle 2 minuta."
+      echo "Proveri POSTGRES_HOST, i da su baza i aplikacija u istoj mreži/regionu."
+      exit 1
+    fi
+    sleep 1
+  done
 fi
 
 python manage.py migrate --noinput

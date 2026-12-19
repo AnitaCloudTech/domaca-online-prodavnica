@@ -3,6 +3,7 @@
 databases:
   - name: prodavnica-db
     plan: free
+    region: frankfurt              # MORA biti isti region kao web servis, inače interna adresa baze ne radi
     databaseName: prodavnica
     user: prodavnica
 
