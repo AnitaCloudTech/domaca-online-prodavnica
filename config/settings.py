@@ -198,7 +198,9 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", False)
     CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", False)
     if env_bool("DJANGO_SECURE_COOKIES", False):  # samo iza HTTPS-a
-        SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+        # godinu dana (Mozilla Observatory traži najmanje 6 meseci); poddomeni ne postoje, pa ih uključujemo
+        SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", 60 * 60 * 24 * 365))
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 LOGGING = {
     "version": 1,

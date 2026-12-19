@@ -24,20 +24,24 @@ class HealthCheckMiddleware:
 class SecurityHeadersMiddleware:
     """
     Bezbednosna zaglavlja HTTP odgovora koja Django 5.2 ne postavlja sam:
-    Content-Security-Policy (CSP), Permissions-Policy i Cross-Origin-Resource-Policy.
-    CSP za sada dozvoljava inline skripte/stilove (šabloni ih koriste); u F3 se pooštrava nonce-ovima.
+    Content-Security-Policy (CSP), Permissions-Policy, Cross-Origin-Resource-Policy i
+    Cross-Origin-Embedder-Policy. Skripte smeju samo sa našeg domena ('self'), bez inline koda:
+    JavaScript je u static/js/site.js, a Swagger UI se učitava preko SpectacularSwaggerSplitView.
+    Inline stilovi su i dalje dozvoljeni (koriste ih Django admin i traka napretka u korpi);
+    oni ne mogu da izvrše kod, pa je rizik mnogo manji nego kod skripti.
     """
     CSP = "; ".join([
         "default-src 'self'",
         "img-src 'self' data:",
         "style-src 'self' 'unsafe-inline'",
-        "script-src 'self' 'unsafe-inline'",
+        "script-src 'self'",
         "font-src 'self'",
         "connect-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
+        "upgrade-insecure-requests",
     ])
     PERMISSIONS = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
@@ -49,4 +53,6 @@ class SecurityHeadersMiddleware:
         response.setdefault("Content-Security-Policy", self.CSP)
         response.setdefault("Permissions-Policy", self.PERMISSIONS)
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        # sve (slike, fontovi, skripte) dolazi sa istog domena, pa require-corp ništa ne lomi
+        response.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
         return response

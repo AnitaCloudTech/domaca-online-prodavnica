@@ -128,6 +128,25 @@ class SecurityHeaderTests(TestCase):
         self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
         self.assertEqual(resp["Referrer-Policy"], "same-origin")
         self.assertIn("camera=()", resp["Permissions-Policy"])
+        self.assertEqual(resp["Cross-Origin-Embedder-Policy"], "require-corp")
+
+    def test_csp_blocks_inline_scripts(self):
+        csp = self.client.get("/")["Content-Security-Policy"]
+        script_src = next(p for p in csp.split("; ") if p.startswith("script-src"))
+        self.assertEqual(script_src, "script-src 'self'")
+        self.assertNotIn("data:", script_src)
+
+    def test_pages_have_no_inline_script(self):
+        import re
+        for url in ["/", "/api/docs/"]:
+            html = self.client.get(url).content.decode()
+            inline = [s for s in re.findall(r"<script([^>]*)>", html) if "src=" not in s and "application/json" not in s]
+            self.assertEqual(inline, [], url)
+
+    def test_swagger_script_is_served_separately(self):
+        resp = self.client.get("/api/docs/?script=")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("javascript", resp["Content-Type"])
 
     def test_session_cookie_is_httponly(self):
         from django.conf import settings
