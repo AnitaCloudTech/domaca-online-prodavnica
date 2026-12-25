@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.testing import login_verified
 from core.models import SiteSettings
 from shop.models import Category, Product
 
@@ -195,7 +196,7 @@ class StockTests(OrderTestBase):
     def test_admin_bulk_action_and_bulk_delete(self):
         admin = User.objects.create_superuser("admin", "a@example.com", "admin-lozinka-123")
         order = self.make_order(2)
-        self.client.force_login(admin)
+        login_verified(self.client, admin)
         url = reverse("admin:orders_order_changelist")
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(url, {"action": "mark_cancelled", "_selected_action": [order.id]})
@@ -212,6 +213,6 @@ class StockTests(OrderTestBase):
     def test_admin_order_pages_render(self):
         admin = User.objects.create_superuser("admin", "a@example.com", "admin-lozinka-123")
         order = self.make_order(1)
-        self.client.force_login(admin)
+        login_verified(self.client, admin)
         self.assertEqual(self.client.get(reverse("admin:orders_order_changelist")).status_code, 200)
         self.assertContains(self.client.get(reverse("admin:orders_order_change", args=[order.id])), "Ukupno")

@@ -7,6 +7,8 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.roles import ADMINISTRATOR, OPERATER, assign_role
+from accounts.testing import current_code, totp_device
+from accounts.twofactor import requires_2fa
 from core.models import SiteSettings
 from orders.models import Order
 from shop.models import Category, Product
@@ -32,7 +34,10 @@ class ApiBase(APITestCase):
         self.admin = assign_role(User.objects.create_user("administrator", "adm@example.com", PASSWORD), ADMINISTRATOR)
 
     def login(self, user):
-        resp = self.client.post("/api/auth/token/", {"username": user.username, "password": PASSWORD}, format="json")
+        data = {"username": user.username, "password": PASSWORD}
+        if requires_2fa(user):  # administrator šalje i 2FA kod (nov uređaj, jer se isti kod ne prima dvaput)
+            data["otp"] = current_code(totp_device(user))
+        resp = self.client.post("/api/auth/token/", data, format="json")
         self.assertEqual(resp.status_code, 200, resp.content)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {resp.json()['token']}")
         return resp.json()

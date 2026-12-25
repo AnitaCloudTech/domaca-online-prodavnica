@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.roles import ADMINISTRATOR, OPERATER, assign_role
+from accounts.testing import login_verified
 from core.models import SiteSettings
 from shop.models import Category, Product
 
@@ -70,6 +71,8 @@ class WebFlowTests(TestCase):
         self.assertEqual(self.client.get(reverse("reports")).status_code, 403)
         adm = assign_role(User.objects.create_user("adm", password="x-lozinka-123"), ADMINISTRATOR)
         self.client.force_login(adm)
+        self.assertEqual(self.client.get(reverse("reports")).status_code, 302)  # bez 2FA koda nema izveštaja
+        login_verified(self.client, adm)
         resp = self.client.get(reverse("reports"), {"od": "2026-01-01", "do": "nije-datum"})
         self.assertContains(resp, "Promet po periodu")
 

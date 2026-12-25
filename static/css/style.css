@@ -471,3 +471,11 @@ legend { font: 700 1.15rem var(--head); margin-bottom: 1rem; padding: 0; }
 .report-table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-variant-numeric: tabular-nums; }
 .report-table th, .report-table td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #eee5d8; }
 .report-table td.num, .report-table th.num { text-align: right; }
+
+/* Dvofaktorska prijava */
+.tfa-steps { margin: 0 0 1rem 1.25rem; line-height: 1.5; }
+.tfa-qr { display: block; margin: 0 auto 1rem; background: #fff; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.tfa-secret { text-align: center; margin-bottom: 1.25rem; }
+.tfa-secret code, .tfa-codes code { font-size: 1.05rem; letter-spacing: .08em; }
+.tfa-codes { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.tfa-codes li { background: var(--paprika-soft, #f6efe9); border-radius: var(--r-sm); padding: .5rem; text-align: center; }

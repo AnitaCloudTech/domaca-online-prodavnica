@@ -5,6 +5,8 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.testing import login_verified
+
 from .models import Page, SiteSettings
 from .templatetags.pages import page_format
 
@@ -26,8 +28,7 @@ class PagesTests(TestCase):
     def test_seller_info_shown_and_missing_warning_only_for_staff(self):
         url = reverse("core:page", args=["kontakt"])
         self.assertNotContains(self.client.get(url), "nisu uneti")
-        User.objects.create_superuser("admin", "a@example.com", "admin-lozinka-123")
-        self.client.login(username="admin", password="admin-lozinka-123")
+        login_verified(self.client, User.objects.create_superuser("admin", "a@example.com", "admin-lozinka-123"))
         self.assertContains(self.client.get(url), "nisu uneti")
         shop = SiteSettings.load()
         shop.seller_name, shop.seller_pib, shop.contact_phone = "Anita Petrović PR", "123456789", "064 000 0000"
@@ -102,7 +103,7 @@ class LoginRateLimitTests(TestCase):
         self.assertContains(resp, "privremeno blokirana")
 
     def test_admin_pages_render_with_theme(self):
-        self.client.login(username="admin", password="admin-lozinka-123")
+        login_verified(self.client, User.objects.get(username="admin"))
         resp = self.client.get(reverse("admin:index"))
         self.assertContains(resp, "admin-sub")
         self.assertEqual(self.client.get(reverse("admin:core_sitesettings_change", args=[1])).status_code, 200)

@@ -21,6 +21,9 @@ Lozinke nisu upisane u `docker-compose.yml`: dolaze samo iz `.env`, koji nije u 
 | Administrator | `administrator` | `Admin2026!` | sve + izveštaji (`/izvestaji/`), katalog, korisnici, podešavanja |
 | Superuser | `admin` | iz `.env` (`DJANGO_SUPERUSER_PASSWORD`) | Django superuser (uloga administrator) |
 
+Administrator i superuser posle lozinke unose i **kod iz aplikacije za autentifikaciju** (2FA, vidi niže).
+Pri prvoj prijavi sajt sam prikaže QR kod za podešavanje.
+
 Test kartice: `4242 4242 4242 4242` (uspešna), `4000 0000 0000 0002` (odbijena),
 `4000 0000 0000 9995` (nedovoljno sredstava); bilo koji budući datum i CVV od 3 cifre.
 
@@ -196,6 +199,25 @@ U adminu, pod **Podešavanja i stranice**:
 
 **Važno:** početni tekstovi uslova kupovine i politike privatnosti su nacrt. Pre otvaranja prodavnice
 neka ih pregleda pravnik ili knjigovođa.
+
+## Dvofaktorska prijava za administratore (2FA)
+
+Uloga *administrator* (grupa „Administrator” ili superuser) posle lozinke mora da unese 6-cifreni kod
+iz aplikacije za autentifikaciju (Google Authenticator, Microsoft Authenticator, Aegis…). Kod se pravi
+po standardu TOTP (RFC 6238) i važi 30 sekundi, pa ukradena lozinka nije dovoljna. Kupci i operateri
+se prijavljuju kao i do sada.
+
+1. **Prva prijava:** posle lozinke sajt otvori `/nalog/2fa/podesi/` sa QR kodom. Skenirajte ga u aplikaciji
+   i upišite prikazani kod. Dobićete **8 rezervnih kodova** (svaki važi jednom) – sačuvajte ih.
+2. **Svaka sledeća prijava:** lozinka, pa kod na `/nalog/2fa/`.
+3. **Dok kod nije unet**, administrator ne može da otvori admin, izveštaje ni API preko sesije.
+4. **API:** `POST /api/auth/token/` za administratora traži i polje `otp`; tokeni izdati pre uključivanja
+   2FA se brišu, a token administratora bez 2FA se ne prihvata.
+5. **Pogrešni kodovi** se usporavaju (svaka greška produžava čekanje), a isti kod ne može dvaput.
+6. **Izgubljen telefon:** prijavite se rezervnim kodom. Ako ni njih nemate, drugi administrator u
+   `/admin/` (*OTP_TOTP → TOTP devices*) obriše vaš uređaj, pa sledeća prijava ponovo prikaže QR kod.
+
+Kod: `accounts/twofactor.py` (middleware i stranice), `api/authentication.py`, testovi u `accounts/tests.py`.
 
 ## Automatske provere na GitHub-u
 

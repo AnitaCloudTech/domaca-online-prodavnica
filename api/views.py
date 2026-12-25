@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 
 from accounts.privacy import DeletionBlocked, delete_account, export_user_data
 from accounts.roles import KUPAC, is_staff_role, role_of
+from accounts.twofactor import has_confirmed_totp, match_code, requires_2fa
 from core.security import RateLimitedAuthenticationForm
 from orders import reports, services
 from orders.emails import send_order_emails
@@ -55,7 +56,8 @@ class LoginThrottle(AnonRateThrottle):
 @permission_classes([AllowAny])
 @throttle_classes([LoginThrottle])
 def obtain_token(request):
-    """Prijava: vraća token za zaglavlje `Authorization: Token <token>`. Posle 5 pogrešnih lozinki blokada 15 min."""
+    """Prijava: vraća token za zaglavlje `Authorization: Token <token>`. Posle 5 pogrešnih lozinki blokada 15 min.
+    Administrator šalje i `otp`: 6-cifreni kod iz aplikacije za autentifikaciju (ili rezervni kod)."""
     data = s.LoginInput(data=request.data)
     data.is_valid(raise_exception=True)
     form = RateLimitedAuthenticationForm(request, data=data.validated_data)
@@ -63,6 +65,13 @@ def obtain_token(request):
         return Response({"detail": form.non_field_errors()[0] if form.non_field_errors() else "Neispravni podaci."},
                         status=status.HTTP_400_BAD_REQUEST)
     user = form.get_user()
+    if requires_2fa(user):  # administrator: posle lozinke i kod iz aplikacije za autentifikaciju
+        if not has_confirmed_totp(user):
+            return Response({"detail": "Administrator mora prvo da uključi dvofaktorsku prijavu na sajtu "
+                                       "(/nalog/2fa/podesi/)."}, status=status.HTTP_403_FORBIDDEN)
+        if match_code(user, data.validated_data.get("otp")) is None:
+            return Response({"detail": "Za administratora je potreban ispravan kod iz aplikacije za "
+                                       "autentifikaciju (polje otp)."}, status=status.HTTP_400_BAD_REQUEST)
     token, _ = Token.objects.get_or_create(user=user)
     return Response({"token": token.key, "role": role_of(user)})
 

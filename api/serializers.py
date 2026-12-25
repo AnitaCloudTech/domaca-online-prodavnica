@@ -133,6 +133,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginInput(serializers.Serializer):
     username = serializers.CharField()
     password = serializers.CharField(style={"input_type": "password"})
+    otp = serializers.CharField(required=False, allow_blank=True, max_length=16,
+                                help_text="Obavezno za administratora: kod iz aplikacije za autentifikaciju (2FA).")
 
 
 class MeSerializer(serializers.ModelSerializer):

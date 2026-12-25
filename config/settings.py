@@ -30,6 +30,9 @@ INSTALLED_APPS = [
     "rest_framework.authtoken",
     "drf_spectacular",
     "drf_spectacular_sidecar",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
     "core",
     "shop",
     "cart",
@@ -46,6 +49,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",              # user.is_verified(): da li je unet 2FA kod
+    "accounts.twofactor.AdminTwoFactorMiddleware",      # administrator bez koda ne može dalje
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
@@ -117,6 +122,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
+OTP_TOTP_ISSUER = "Domaća radnja"  # naziv koji se prikazuje u aplikaciji za autentifikaciju
 LOGIN_REDIRECT_URL = "shop:home"
 LOGOUT_REDIRECT_URL = "shop:home"
 
@@ -130,7 +136,7 @@ CACHES = {
 # ---------- REST API ----------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",   # Authorization: Token <ključ>
+        "api.authentication.TwoFactorTokenAuthentication",   # Authorization: Token <ključ> (+2FA za admina)
         "rest_framework.authentication.SessionAuthentication",  # isti nalog u pregledaču (+CSRF)
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],

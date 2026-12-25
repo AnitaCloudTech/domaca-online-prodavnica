@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Uključivanje dvofaktorske prijave – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="auth panel">
+    <h1>Dvofaktorska prijava</h1>
+    <p class="muted">Administratorski nalog mora da ima i drugi korak prijave. To podešavate samo jednom.</p>
+    <ol class="tfa-steps">
+      <li>Na telefonu otvorite aplikaciju za autentifikaciju (Google Authenticator, Microsoft Authenticator, Aegis…).</li>
+      <li>Dodajte nalog skeniranjem QR koda:</li>
+    </ol>
+    <img class="tfa-qr" src="{% url '2fa_qr' %}" alt="QR kod za aplikaciju za autentifikaciju" width="240" height="240">
+    <p class="muted tfa-secret">Ako ne možete da skenirate, upišite ključ ručno:<br><code>{{ secret }}</code></p>
+    <ol class="tfa-steps" start="3">
+      <li>Upišite 6-cifreni kod koji aplikacija prikazuje.</li>
+    </ol>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "_field.html" with field=form.code %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-large btn-block" type="submit">Potvrdi i uključi</button>
+    </form>
+    <form method="post" action="{% url 'logout' %}" class="auth-switch">
+      {% csrf_token %}<button class="btn btn-ghost" type="submit">Odjavi se</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Potvrda prijave – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="auth panel">
+    <h1>Kod za prijavu</h1>
+    <p class="muted">Upišite 6-cifreni kod iz aplikacije za autentifikaciju. Ako nemate telefon kod sebe, upišite jedan od rezervnih kodova.</p>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "_field.html" with field=form.code %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-large btn-block" type="submit">Potvrdi</button>
+    </form>
+    <form method="post" action="{% url 'logout' %}" class="auth-switch">
+      {% csrf_token %}<button class="btn btn-ghost" type="submit">Odjavi se</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

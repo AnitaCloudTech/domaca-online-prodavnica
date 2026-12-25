@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Rezervni kodovi – Domaća radnja{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="auth panel">
+    <h1>Dvofaktorska prijava je uključena</h1>
+    <p class="muted">Sačuvajte ove rezervne kodove na sigurnom mestu (npr. odštampajte ih). Svaki važi jednom i služi
+      za prijavu ako izgubite telefon. <strong>Više nećete moći da ih vidite.</strong></p>
+    <ul class="tfa-codes">
+      {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
+    </ul>
+    <a class="btn btn-large btn-block" href="{{ next }}">Nastavi</a>
+  </div>
+</div>
+{% endblock %}

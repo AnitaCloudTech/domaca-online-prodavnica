@@ -3,7 +3,7 @@ from django.urls import path
 
 from core.security import RateLimitedAuthenticationForm
 
-from . import views
+from . import twofactor, views
 
 urlpatterns = [
     path("prijava/", auth_views.LoginView.as_view(authentication_form=RateLimitedAuthenticationForm), name="login"),
@@ -11,4 +11,7 @@ urlpatterns = [
     path("registracija/", views.register, name="register"),
     path("", views.account, name="account"),
     path("moji-podaci/", views.export_data, name="export_data"),
+    path("2fa/", twofactor.verify, name="2fa_verify"),
+    path("2fa/podesi/", twofactor.setup, name="2fa_setup"),
+    path("2fa/qr.svg", twofactor.setup_qr, name="2fa_qr"),
 ]
